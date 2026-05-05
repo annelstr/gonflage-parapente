@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Breitenau - Gonflage parapente</title>
+  <style>
+    :root {
+      --ok: #1f9d55;
+      --ko: #d64545;
+      --warn: #f0ad4e;
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 0;
+    }
+
+    .card {
+      width: min(92vw, 760px);
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12);
+      padding: 28px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+    }
+
+    .place {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .status {
+      border-radius: 18px;
+      padding: 26px 18px;
+      margin: 22px 0;
+      color: white;
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .status.loading { background: var(--warn); }
+    .status.ok { background: var(--ok); }
+    .status.ko { background: var(--ko); }
+
+    .details {
+      display: grid;
+      gap: 12px;
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      background: #f3f4f6;
+      border-radius: 12px;
+    }
+
+    .label { color: var(--muted); }
+    .value { font-weight: 700; }
+
+    .reason {
+      margin-top: 18px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .forecast-title {
+      margin: 30px 0 14px;
+      font-size: 1.25rem;
+    }
+
+    .weekend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .forecast-card {
+      border-radius: 18px;
+      background: #f3f4f6;
+      padding: 18px;
+      text-align: left;
+    }
+
+    .forecast-card h3 {
+      margin: 0 0 12px;
+      text-align: center;
+    }
+
+    .forecast-status {
+      border-radius: 14px;
+      color: white;
+      font-weight: 800;
+      text-align: center;
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 1.4rem;
+    }
+
+    .forecast-status.loading { background: var(--warn); }
+    .forecast-status.ok { background: var(--ok); }
+    .forecast-status.ko { background: var(--ko); }
+
+    .forecast-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .forecast-line:last-child {
+      border-bottom: 0;
+    }
+
+    .forecast-reason {
+      margin: 12px 0 0;
+      font-weight: 700;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .small {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    button {
+      margin-top: 18px;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: 700;
+      background: #111827;
+      color: white;
+    }
+
+    @media (max-width: 680px) {
+      .weekend-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .status {
+        font-size: 2.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Gonflage parapente</h1>
+    <p class="place">Breitenau — décision météo simple</p>
+
+    <div id="status" class="status loading">...</div>
+
+    <div class="details">
+      <div class="row">
+        <span class="label">Vent actuel</span>
+        <span id="wind" class="value">-- km/h</span>
+      </div>
+      <div class="row">
+        <span class="label">Direction</span>
+        <span id="direction" class="value">--</span>
+      </div>
+      <div class="row">
+        <span class="label">Rafales</span>
+        <span id="gust" class="value">-- km/h</span>
+      </div>
+      <div class="row">
+        <span class="label">Pluie</span>
+        <span id="rain" class="value">-- mm/h</span>
+      </div>
+    </div>
+
+    <p id="reason" class="reason">Chargement de la météo...</p>
+
+    <h2 class="forecast-title">Prévision week-end — matin</h2>
+
+    <section class="weekend-grid">
+      <article class="forecast-card">
+        <h3>Samedi matin</h3>
+        <div id="saturdayStatus" class="forecast-status loading">...</div>
+        <div class="forecast-line">
+          <span class="label">Vent moyen</span>
+          <span id="saturdayWind" class="value">-- km/h</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Direction moyenne</span>
+          <span id="saturdayDirection" class="value">--</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Rafales max</span>
+          <span id="saturdayGust" class="value">-- km/h</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Pluie totale</span>
+          <span id="saturdayRain" class="value">-- mm</span>
+        </div>
+        <p id="saturdayReason" class="forecast-reason">Chargement...</p>
+      </article>
+
+      <article class="forecast-card">
+        <h3>Dimanche matin</h3>
+        <div id="sundayStatus" class="forecast-status loading">...</div>
+        <div class="forecast-line">
+          <span class="label">Vent moyen</span>
+          <span id="sundayWind" class="value">-- km/h</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Direction moyenne</span>
+          <span id="sundayDirection" class="value">--</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Rafales max</span>
+          <span id="sundayGust" class="value">-- km/h</span>
+        </div>
+        <div class="forecast-line">
+          <span class="label">Pluie totale</span>
+          <span id="sundayRain" class="value">-- mm</span>
+        </div>
+        <p id="sundayReason" class="forecast-reason">Chargement...</p>
+      </article>
+    </section>
+
+    <button onclick="loadWeather()">Actualiser</button>
+
+    <p class="small">
+      Règle utilisée : OK si vent ≤ 20 km/h, rafales ≤ 28 km/h et pluie = 0 mm/h.<br>
+      Pour les prévisions du week-end, la page analyse le créneau 8h-12h.<br>
+      La direction indique d’où vient le vent : O = vent d’ouest, NE = vent de nord-est, etc.<br>
+      Cette page ne remplace pas l’avis d’un moniteur ni l’observation sur place.
+    </p>
+  </main>
+
+  <script>
+    // Coordonnées approximatives de Breitenau, Alsace.
+    const LAT = 48.333;
+    const LON = 7.300;
+
+    // Seuils faciles à modifier.
+    const MAX_WIND_KMH = 20;
+    const MAX_GUST_KMH = 28;
+    const MAX_RAIN_MM = 0;
+
+    // Créneau utilisé pour "le matin".
+    const MORNING_START_HOUR = 8;
+    const MORNING_END_HOUR = 12;
+
+    function getNextDateForWeekday(targetDay) {
+      const today = new Date();
+      const currentDay = today.getDay(); // 0 = dimanche, 6 = samedi
+      let daysUntilTarget = targetDay - currentDay;
+
+      if (daysUntilTarget < 0) {
+        daysUntilTarget += 7;
+      }
+
+      const date = new Date(today);
+      date.setDate(today.getDate() + daysUntilTarget);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function windDirectionName(degrees) {
+      const directions = [
+        'Nord', 'Nord-Est', 'Est', 'Sud-Est',
+        'Sud', 'Sud-Ouest', 'Ouest', 'Nord-Ouest'
+      ];
+      const index = Math.round(degrees / 45) % 8;
+      return directions[index];
+    }
+
+    function formatDirection(degrees) {
+      if (degrees === null || degrees === undefined || Number.isNaN(degrees)) {
+        return '--';
+      }
+
+      return `${Math.round(degrees)}° — ${windDirectionName(degrees)}`;
+    }
+
+    function averageDirection(degreesList) {
+      if (!degreesList.length) return null;
+
+      const radians = degreesList.map(deg => deg * Math.PI / 180);
+      const sinSum = radians.reduce((sum, rad) => sum + Math.sin(rad), 0);
+      const cosSum = radians.reduce((sum, rad) => sum + Math.cos(rad), 0);
+
+      let average = Math.atan2(sinSum / radians.length, cosSum / radians.length) * 180 / Math.PI;
+      if (average < 0) average += 360;
+      return average;
+    }
+
+    function judgeConditions(wind, gust, rain, rainUnit = 'mm/h') {
+      const problems = [];
+
+      if (wind > MAX_WIND_KMH) problems.push(`vent trop fort (${wind.toFixed(1)} km/h)`);
+      if (gust > MAX_GUST_KMH) problems.push(`rafales trop fortes (${gust.toFixed(1)} km/h)`);
+      if (rain > MAX_RAIN_MM) problems.push(`pluie présente (${rain.toFixed(1)} ${rainUnit})`);
+
+      return problems;
+    }
+
+    function setMainStatus(wind, gust, rain, direction) {
+      document.getElementById('wind').textContent = `${wind.toFixed(1)} km/h`;
+      document.getElementById('direction').textContent = formatDirection(direction);
+      document.getElementById('gust').textContent = `${gust.toFixed(1)} km/h`;
+      document.getElementById('rain').textContent = `${rain.toFixed(1)} mm/h`;
+
+      const status = document.getElementById('status');
+      const reason = document.getElementById('reason');
+      const problems = judgeConditions(wind, gust, rain, 'mm/h');
+
+      if (problems.length === 0) {
+        status.textContent = 'OK';
+        status.className = 'status ok';
+        reason.textContent = 'Conditions météo compatibles avec un gonflage simple selon les seuils choisis.';
+      } else {
+        status.textContent = 'PAS OK';
+        status.className = 'status ko';
+        reason.textContent = 'À éviter : ' + problems.join(', ') + '.';
+      }
+    }
+
+    function setForecast(prefix, label, hourly) {
+      const targetDate = label === 'saturday' ? getNextDateForWeekday(6) : getNextDateForWeekday(0);
+      const selectedIndexes = hourly.time
+        .map((time, index) => ({ time, index }))
+        .filter(({ time }) => {
+          const date = time.slice(0, 10);
+          const hour = Number(time.slice(11, 13));
+          return date === targetDate && hour >= MORNING_START_HOUR && hour <= MORNING_END_HOUR;
+        })
+        .map(({ index }) => index);
+
+      const statusEl = document.getElementById(`${prefix}Status`);
+      const reasonEl = document.getElementById(`${prefix}Reason`);
+
+      if (selectedIndexes.length === 0) {
+        statusEl.textContent = 'N/A';
+        statusEl.className = 'forecast-status ko';
+        reasonEl.textContent = 'Prévision indisponible pour ce créneau.';
+        return;
+      }
+
+      const winds = selectedIndexes.map(i => hourly.wind_speed_10m[i] ?? 0);
+      const directions = selectedIndexes.map(i => hourly.wind_direction_10m[i]).filter(value => value !== null && value !== undefined);
+      const gusts = selectedIndexes.map(i => hourly.wind_gusts_10m[i] ?? 0);
+      const rains = selectedIndexes.map(i => hourly.rain[i] ?? 0);
+
+      const averageWind = winds.reduce((sum, value) => sum + value, 0) / winds.length;
+      const averageDir = averageDirection(directions);
+      const maxGust = Math.max(...gusts);
+      const totalRain = rains.reduce((sum, value) => sum + value, 0);
+
+      document.getElementById(`${prefix}Wind`).textContent = `${averageWind.toFixed(1)} km/h`;
+      document.getElementById(`${prefix}Direction`).textContent = formatDirection(averageDir);
+      document.getElementById(`${prefix}Gust`).textContent = `${maxGust.toFixed(1)} km/h`;
+      document.getElementById(`${prefix}Rain`).textContent = `${totalRain.toFixed(1)} mm`;
+
+      const problems = judgeConditions(averageWind, maxGust, totalRain, 'mm');
+
+      if (problems.length === 0) {
+        statusEl.textContent = 'OK';
+        statusEl.className = 'forecast-status ok';
+        reasonEl.textContent = 'Matinée compatible selon les seuils choisis.';
+      } else {
+        statusEl.textContent = 'PAS OK';
+        statusEl.className = 'forecast-status ko';
+        reasonEl.textContent = 'À éviter : ' + problems.join(', ') + '.';
+      }
+    }
+
+    async function loadWeather() {
+      const status = document.getElementById('status');
+      const reason = document.getElementById('reason');
+
+      status.textContent = '...';
+      status.className = 'status loading';
+      reason.textContent = 'Chargement de la météo...';
+
+      ['saturday', 'sunday'].forEach(prefix => {
+        document.getElementById(`${prefix}Status`).textContent = '...';
+        document.getElementById(`${prefix}Status`).className = 'forecast-status loading';
+        document.getElementById(`${prefix}Reason`).textContent = 'Chargement...';
+      });
+
+      const saturdayDate = getNextDateForWeekday(6);
+      const sundayDate = getNextDateForWeekday(0);
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,rain&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,rain&wind_speed_unit=kmh&timezone=Europe%2FParis&start_date=${saturdayDate}&end_date=${sundayDate}`;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Météo indisponible');
+
+        const data = await response.json();
+        const current = data.current;
+
+        setMainStatus(
+          current.wind_speed_10m ?? 0,
+          current.wind_gusts_10m ?? 0,
+          current.rain ?? 0,
+          current.wind_direction_10m
+        );
+
+        setForecast('saturday', 'saturday', data.hourly);
+        setForecast('sunday', 'sunday', data.hourly);
+      } catch (error) {
+        status.textContent = 'ERREUR';
+        status.className = 'status ko';
+        reason.textContent = 'Impossible de récupérer la météo. Vérifie la connexion internet.';
+
+        ['saturday', 'sunday'].forEach(prefix => {
+          document.getElementById(`${prefix}Status`).textContent = 'ERREUR';
+          document.getElementById(`${prefix}Status`).className = 'forecast-status ko';
+          document.getElementById(`${prefix}Reason`).textContent = 'Prévision indisponible.';
+        });
+      }
+    }
+
+    loadWeather();
+  </script>
+</body>
+</html>
